@@ -13,6 +13,7 @@ from bookwatch.copyright_gate.service import GazetteerVolRestrictionService
 from bookwatch.reverse_matcher.service import GazetteerVolRecallService
 from bookwatch.circulation_stats.service import GazetteerVolTelemetryService
 from bookwatch.alert_prioritizer.service import GazetteerVolRankerService
+from bookwatch.alert_prioritizer.notice_slip import bkw_build_work_phrase_index
 from bookwatch.notify_receipt.service import GazetteerVolAuditService, GazetteerVolStaleReceiptError
 
 
@@ -80,6 +81,8 @@ class ArrivalMatchPipeline:
                 zone,
             )
             bundle = self.bkw_telemetry.resolve_bkw_bundle(items, at)
+            # 词典等价组/规范名 → 志书工作键索引，供“同书卷册合占一个通知位”归并。
+            work_phrases = bkw_build_work_phrase_index(self.bkw_lexicon.list_bkw_rules(), at)
             plan = self.bkw_ranker.rank_bkw_candidates(
                 recall_res,
                 items,
@@ -88,6 +91,9 @@ class ArrivalMatchPipeline:
                 subject_id,
                 layer,
                 at,
+                bkw_query_text=query_text,
+                bkw_query_terms=parsed.bkw_terms,
+                bkw_work_phrases=work_phrases,
             )
             slip = self.bkw_audit.issue_bkw_receipt(
                 parsed,
@@ -104,6 +110,9 @@ class ArrivalMatchPipeline:
                 "evaluated_at": at,
                 "outcome_code": plan_data["outcome_code"],
                 "matched_alerts": plan_data["matched_alerts"],
+                "notification_slips": plan_data["notification_slips"],
+                "notice_slips": plan_data["notification_slips"],
+                "gazetteer_notices": plan_data["notification_slips"],
                 "quota_allocation": plan_data["quota_allocation"],
                 "experiment_arm": plan_data["experiment_arm"],
                 "breaker_tripped": plan_data["breaker_tripped"],

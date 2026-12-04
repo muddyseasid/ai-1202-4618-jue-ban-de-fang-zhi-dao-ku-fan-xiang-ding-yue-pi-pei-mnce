@@ -5,6 +5,22 @@ from bookwatch.arrival_catalog.contracts import GazetteerVolCatalogItem, Gazette
 
 _BKW_EMPTY_SENTINELS = {"", "-", "n/a", "null", "none", "未知"}
 
+_BKW_STD_KEYS = {
+    "vol_id", "item_id", "title", "gazetteer_title", "province_era", "zone",
+    "spec_code", "code", "tags", "preservation_grade", "base_metric",
+    "bkw_base_score", "base_score", "exposure_pos", "is_new",
+    "window_start", "window_end", "extra_meta",
+}
+
+
+def bkw_collect_extra_meta(bkw_rec: Dict[str, Any]) -> Dict[str, Any]:
+    """归集标准列之外的编目扩展字段（如 subscribers、work_id、subscription_tags、part_kind）。"""
+    bkw_meta = dict(bkw_rec.get("extra_meta", {})) if isinstance(bkw_rec.get("extra_meta"), dict) else {}
+    for bkw_mk, bkw_mv in bkw_rec.items():
+        if bkw_mk not in _BKW_STD_KEYS:
+            bkw_meta[bkw_mk] = bkw_mv
+    return bkw_meta
+
 
 def bkw_validate_stage_rows(
     bkw_raw_batch: Sequence[Dict[str, Any]],
@@ -59,16 +75,7 @@ def bkw_validate_stage_rows(
             bkw_bad.append(GazetteerVolRejectedRow(bkw_idx, bkw_iid, "BKW_INVALID_WINDOW", "bkw_win_end <= bkw_win_start"))
             continue
 
-        bkw_std_keys = {
-            "vol_id", "item_id", "title", "gazetteer_title", "province_era", "zone",
-            "spec_code", "code", "tags", "preservation_grade", "base_metric",
-            "bkw_base_score", "base_score", "exposure_pos", "is_new",
-            "window_start", "window_end", "extra_meta",
-        }
-        bkw_meta = dict(bkw_rec.get("extra_meta", {})) if isinstance(bkw_rec.get("extra_meta"), dict) else {}
-        for bkw_mk, bkw_mv2 in bkw_rec.items():
-            if bkw_mk not in bkw_std_keys:
-                bkw_meta[bkw_mk] = bkw_mv2
+        bkw_meta = bkw_collect_extra_meta(bkw_rec)
 
         bkw_seen_keys.add(bkw_iid)
         bkw_ok.append(

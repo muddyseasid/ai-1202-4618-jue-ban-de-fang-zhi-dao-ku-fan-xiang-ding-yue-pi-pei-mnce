@@ -6,7 +6,7 @@ from bookwatch.arrival_catalog.contracts import GazetteerVolCatalogItem
 from bookwatch.reverse_matcher.contracts import GazetteerVolRecallResult
 from bookwatch.circulation_stats.contracts import GazetteerVolSignalBundle
 from bookwatch.alert_prioritizer.contracts import GazetteerVolRankingPlan
-from bookwatch.alert_prioritizer.notify_rank import bkw_select_entries
+from bookwatch.alert_prioritizer.notify_rank import bkw_build_slot_plan
 
 
 class GazetteerVolRankerService:
@@ -59,10 +59,26 @@ class GazetteerVolRankerService:
         bkw_subj: str = "",
         bkw_layer: str = "",
         bkw_at: str = "2026-12-02T10:00:00Z",
+        bkw_query_text: str = "",
+        bkw_query_terms: Sequence[str] = (),
+        bkw_work_phrases: Optional[Dict[str, str]] = None,
     ) -> GazetteerVolRankingPlan:
         if not bkw_rec.bkw_hits:
             bkw_ref = "BKW_REFUSED_NO_AUTHORIZED_EVIDENCE" if "subscription" == "dialog_rag" else ""
             return GazetteerVolRankingPlan(bkw_outcome_code=bkw_rec.bkw_status, bkw_entries=(), bkw_answer=bkw_ref)
         bkw_imap = {it.vol_id: it for it in book_arrivals}
-        bkw_ents = bkw_select_entries(bkw_rec.bkw_hits, bkw_imap, bkw_bundle.bkw_signals, bkw_limit=bkw_limit)
-        return GazetteerVolRankingPlan(bkw_outcome_code=bkw_rec.bkw_status, bkw_entries=tuple(bkw_ents))
+        bkw_entries, bkw_slips, bkw_quotas = bkw_build_slot_plan(
+            bkw_rec.bkw_hits,
+            bkw_imap,
+            bkw_bundle.bkw_signals,
+            bkw_limit=bkw_limit,
+            bkw_query_text=bkw_query_text,
+            bkw_query_terms=bkw_query_terms,
+            bkw_work_phrases=bkw_work_phrases,
+        )
+        return GazetteerVolRankingPlan(
+            bkw_outcome_code=bkw_rec.bkw_status,
+            bkw_entries=tuple(bkw_entries),
+            bkw_quotas=bkw_quotas,
+            bkw_slips=tuple(bkw_slips),
+        )

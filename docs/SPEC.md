@@ -28,7 +28,7 @@
 - `GET /healthz` → `200 OK`：返回 WAL 模式、各表计数、四维世代与熔断状态。
 - `GET /routes` → `200 OK`：返回全部已注册路由清单。
 - `GET /api/v1/editions` → `200 OK`：返回当前四维世代号与有效 Schema。
-- `GET|POST /api/v1/alerts` → `200 OK`：执行主查询，返回 `matched_alerts`、词典解析、可见性决策、召回轨迹、遥测摘要及绑定世代的 `receipt`。
+- `GET|POST /api/v1/alerts` → `200 OK`：执行主查询，返回 `matched_alerts`（按志书归并后的通知位条目，领头册携带 `cluster_members`、`part_role`、`notice_title` 等分组元数据）、`notification_slips`（按志书排列的通知单明细：工作名、全本/附件形态、领头册、正文/舆图/补遗成员与配额）、`quota_allocation`（每个志书通知位计 1；指定省域朝代零命中时为空对象）、词典解析、可见性决策、召回轨迹、遥测摘要及绑定世代的 `receipt`。
 - `POST /api/v1/lexicon` → `200 OK` / `400 Bad Request`：写入或更新词典规则并递增 `lexicon` 世代。
 - `POST /api/v1/catalog/stage` → `200 OK`：校验待发布批次，合法行写入暂存表，非法行原样返回至 `rejected`。
 - `POST /api/v1/catalog/publish` → `200 OK` / `409 Conflict`：校验 `expected_generation` 乐观锁后签发新世代。
@@ -36,6 +36,13 @@
 - `POST /api/v1/restrictions` / `POST /api/v1/grants` / `POST /api/v1/telemetry` → `200 OK`：分别推进 `restriction` / `telemetry` 世代。
 - `GET /api/v1/receipts/<receipt_id>` → `200 OK`（有效） / `409 Conflict`（世代已漂移） / `404 Not Found`。
 - `POST /api/v1/receipts/<receipt_id>/feedback` → `200 OK` / `409 Conflict`（陈旧回执拦截）。
+
+## 3.1 志书通知单分组与召回配额约定
+
+- **一个志书一个通知位**：编目上同属一部志书的正文、舆图、补遗/勘误、附录等卷册，经显式工作号、词典等价组（`equiv_group`）、规范代码族（如 `GAZ-SJ-*` → `GAZ-SJ`）、共享志书标签与题名正名多重信号并查集归并，在 `matched_alerts` 中只产出一个通知位条目（`vol_id` 为领头册），全部成员见 `cluster_members` 与 `notification_slips[].members`。
+- **领头册意图感知**：查询文本/扩展词含「舆图/地图」时领头舆图卷，含「补遗/勘误」时领头补遗卷；仅以书名检索时以正文代表册领头。通知单 `notice_title` 与 `arrival_kind`（`complete_set` 全本含附件 / `main_only` 仅正文 / `attachments_only` 仅附件 / `unclassified`）明确告知到的是全本还是附件。
+- **订阅标签独立召回**：BM25 词路零命中时，卷册 `tags` 或元数据 `subscription_tags/watch_tags/keywords` 等与查询订阅词对齐的卷册仍经第二通道召回（命中记 `bkw_subscription_tag_recall`，`bm25_raw=0`），再与词路结果做 RRF 融合，避免冷启动误杀新到附册。
+- **省域朝代硬分区**：传入 `zone`（`province_era`）时只在该分区内召回；零命中即返回空 `matched_alerts`/`notification_slips` 与 `quota_allocation={}`，轨迹记 `bkw:zone_strict_empty_quota_held_no_cross_zone_backfill`，严禁放宽到外省异代卷册补位。不传 `zone` 时维持全语料召回。
 
 ## 4. CLI 子命令约定
 

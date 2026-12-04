@@ -14,7 +14,7 @@
 | M3 | 修复禁借与版权解禁 | 按半开版权解禁窗与特藏修复状态拦截未解禁文献。 | `src/bookwatch/copyright_gate/contracts.py`, `src/bookwatch/copyright_gate/embargo_rules.py`, `src/bookwatch/copyright_gate/service.py` | `tests/test_copyright_gate.py` |
 | M4 | 反向订阅倒排匹配 | 以新入库文献反向检索读者缺书订阅条件并执行秩融合。 | `src/bookwatch/reverse_matcher/contracts.py`, `src/bookwatch/reverse_matcher/watch_index.py`, `src/bookwatch/reverse_matcher/service.py` | `tests/test_reverse_matcher.py` |
 | M5 | 品相评级双时点记录 | 读取双时点合规的文献品相与修复评分并提供编目兜底。 | `src/bookwatch/circulation_stats/contracts.py`, `src/bookwatch/circulation_stats/condition_feed.py`, `src/bookwatch/circulation_stats/service.py` | `tests/test_circulation_stats.py` |
-| M6 | 到馆通知优先级编排 | 按登记先后、品相等级与匹配度生成幂等通知队列。 | `src/bookwatch/alert_prioritizer/contracts.py`, `src/bookwatch/alert_prioritizer/notify_rank.py`, `src/bookwatch/alert_prioritizer/service.py` | `tests/test_alert_prioritizer.py` |
+| M6 | 到馆通知优先级编排 | 按登记先后、品相等级与匹配度生成幂等通知队列，并按志书归并卷册签发单通知位通知单。 | `src/bookwatch/alert_prioritizer/contracts.py`, `src/bookwatch/alert_prioritizer/notify_rank.py`, `src/bookwatch/alert_prioritizer/notice_slip.py`, `src/bookwatch/alert_prioritizer/service.py` | `tests/test_alert_prioritizer.py`, `tests/test_gazetteer_notice_slip.py` |
 | M7 | 通知回执与幂等去重 | 持久化到馆通知回执防止重复触发，编目撤回后作废旧通知。 | `src/bookwatch/notify_receipt/contracts.py`, `src/bookwatch/notify_receipt/alert_ledger.py`, `src/bookwatch/notify_receipt/service.py` | `tests/test_notify_receipt.py` |
 
 ## 深度陷阱登记表
@@ -32,3 +32,6 @@
 | TRAP-50 | 监测实验分组流量配比偏斜（SRM）及异常失败率，超阈值立即触发护栏告警与熔断 | `src/bookwatch/circulation_stats/condition_feed.py` | `tests/test_circulation_stats.py::TestGazetteerVolTelemetry::test_srm_guardrail_breach_detection` |
 | TRAP-53 | 上游词典、目录、禁售或遥测任一变更均推进对应世代位并向回执与审计模块实时传播 | `src/bookwatch/notify_receipt/service.py` | `tests/test_notify_receipt.py::TestGazetteerVolAudit::test_edition_vector_propagation` |
 | TRAP-54 | 脏查询、空白字符或过期凭据进入请求链时优雅退化并返回清晰可观测状态，不崩溃 | `src/bookwatch/request_parser/service.py` | `tests/test_request_parser.py::TestGazetteerVolLexicon::test_dirty_query_graceful_degradation` |
+| TRAP-56 | 同批正文/舆图/补遗同属一部志书必须合占一个通知位；舆图意图领头舆图册、书名查询领头正文册，且文案标明全本还是仅附件 | `src/bookwatch/alert_prioritizer/notice_slip.py`, `src/bookwatch/alert_prioritizer/notify_rank.py` | `tests/test_gazetteer_notice_slip.py::TestGazetteerNoticeSlipScenario` |
+| TRAP-57 | 正文词路零命中时订阅标签对齐的新到附册仍须经标签通道召回并参与 RRF，冷启动不得误杀附册 | `src/bookwatch/reverse_matcher/watch_index.py` | `tests/test_gazetteer_notice_slip.py::TestColdStartSubscriptionTagRecall` |
+| TRAP-58 | 指定省域朝代零命中时通知配额留空，严禁跨省域/跨朝代放宽补位 | `src/bookwatch/reverse_matcher/watch_index.py` | `tests/test_gazetteer_notice_slip.py::TestGazetteerNoticeSlipScenario::test_foreign_zone_jiaxing_query_not_backfilled_in_jiangnan` |

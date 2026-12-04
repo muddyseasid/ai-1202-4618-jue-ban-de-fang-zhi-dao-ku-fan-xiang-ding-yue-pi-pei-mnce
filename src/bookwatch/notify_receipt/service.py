@@ -1,7 +1,7 @@
 import json
 import sqlite3
 from pathlib import Path
-from typing import Any, Dict, Optional
+from typing import Any, Dict, List, Optional
 
 from bookwatch.request_parser.contracts import GazetteerVolParsedQuery
 from bookwatch.copyright_gate.contracts import GazetteerVolVisibilitySnapshot
@@ -51,8 +51,14 @@ class GazetteerVolAuditService:
             bkw_res_g=bkw_vis.bkw_rest_gen,
             bkw_tel_g=bkw_tel_gen,
         )
-        bkw_iids = tuple(e.vol_id for e in bkw_plan.bkw_entries)
-        bkw_dig = bkw_compute_edition_digest(bkw_editions, bkw_iids, bkw_plan.bkw_outcome_code)
+        # 回执绑定本次通知单涉及的全部卷册：一个志书通知位含正文/舆图/补遗等成员。
+        bkw_iids: List[str] = []
+        for bkw_entry in bkw_plan.bkw_entries:
+            bkw_member_ids = bkw_entry.bkw_members or (bkw_entry.vol_id,)
+            for bkw_mid in bkw_member_ids:
+                if bkw_mid not in bkw_iids:
+                    bkw_iids.append(bkw_mid)
+        bkw_dig = bkw_compute_edition_digest(bkw_editions, tuple(bkw_iids), bkw_plan.bkw_outcome_code)
         bkw_rid = bkw_build_receipt_id(bkw_at, bkw_parsed.gazetteer_query, bkw_dig)
         with self._bkw_conn:
             self._bkw_conn.execute(
@@ -77,7 +83,7 @@ class GazetteerVolAuditService:
             bkw_outcome_code=bkw_plan.bkw_outcome_code,
             bkw_editions=bkw_editions,
             bkw_edition_digest=bkw_dig,
-            bkw_item_ids=bkw_iids,
+            bkw_item_ids=tuple(bkw_iids),
             bkw_feedback_cnt=0,
         )
         if bkw_export is not None:

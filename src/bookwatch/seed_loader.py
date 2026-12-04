@@ -7,6 +7,8 @@ import sqlite3
 from pathlib import Path
 from typing import Any, Dict, Optional
 
+from bookwatch.arrival_catalog.accession_delta import bkw_collect_extra_meta
+
 DEFAULT_BKW_SEED_REL = Path("sample_data/baseline_seed.json")
 DEFAULT_BKW_DIRTY_REL = Path("sample_data/dirty_scenario.json")
 
@@ -84,7 +86,8 @@ def load_bkw_baseline_seed(
 
         snapshot_items = []
         for row in payload.get("items", []):
-            extra = dict(row.get("extra_meta", {}))
+            # 与暂存校验一致：保留 subscribers / work_id / subscription_tags 等编目扩展字段。
+            extra = bkw_collect_extra_meta(row)
             tags = list(row.get("tags", []))
             conn.execute(
                 "INSERT OR REPLACE INTO bkw_active_gazetteers "

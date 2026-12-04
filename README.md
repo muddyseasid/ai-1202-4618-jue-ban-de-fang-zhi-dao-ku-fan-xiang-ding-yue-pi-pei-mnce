@@ -7,6 +7,7 @@
 ## 核心特性
 
 - **零第三方依赖**：全程仅使用 Python 3.11 标准库（`sqlite3`、`http.server.ThreadingHTTPServer`、`dataclasses`、`argparse`、`unittest`），无需联网装包。
+- **按志书签发通知单**：同属一部志书的正文、舆图、补遗等卷册合占一个通知位；领头册随读者意图选择（专等舆图则舆图领头，仅记书名则正文领头），通知单明示本批到的是全本还是仅附件；订阅标签通道保证冷启动新附册不被误杀，指定省域朝代零命中时配额留空、不跨区补位。
 - **持久化状态与版本传播**：内置 SQLite WAL 账本与原子 JSON 回执导出，维护 `lexicon`、`catalog`、`restriction`、`telemetry` 四维世代号。
 - **双形态交互**：提供结构化 CLI 子命令与 JSON HTTP API，内置 `sample_data/baseline_seed.json` 与 `sample_data/dirty_scenario.json`。
 
